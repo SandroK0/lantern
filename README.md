@@ -16,6 +16,20 @@ Select a passage to explain it, optionally with your own question:
 
 <sub>Book shown: [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/) by Remzi and Andrea Arpaci-Dusseau, free online.</sub>
 
+EPUBs read as pages, in a two-page spread, a single page or a scroll, with the same explanations beside them:
+
+![Alice's Adventures in Wonderland as a two-page spread, with whole-book page numbers and pages left in the chapter at the bottom, and a drawn explanation on the right](docs/screenshots/epub-reader.png)
+
+| The Aa menu | Search (⌘F) |
+| --- | --- |
+| ![The Aa menu: text size, page colour, layout and font](docs/screenshots/epub-look.png) | ![Search results for "rabbit", grouped by chapter, with every match highlighted on the page](docs/screenshots/epub-search.png) |
+
+Highlights, notes and bookmarks are kept with the book, in the Notes tab:
+
+![Two highlighted passages, one with a note, a bookmark ribbon on the page, and the Notes tab listing all three](docs/screenshots/epub-notes.png)
+
+<sub>Book shown: Alice's Adventures in Wonderland by Lewis Carroll, public domain (from Project Gutenberg).</sub>
+
 ## Run it
 
 Requires Node 20+ and the `claude` CLI, installed and signed in (run `claude` once in a terminal if you haven't).
@@ -96,12 +110,14 @@ npm run build
 VR_SELFTEST="/path/to/book.pdf" VR_SELFTEST_PAGE=300 npx electron .
 ```
 
-To refresh the screenshots above (two real requests, in an empty profile):
+To refresh the screenshots above (two real requests for the PDF and one for the EPUB, each in an empty profile):
 
 ```bash
 npm run build
 VR_SELFTEST_PROFILE=lantern-screenshots VR_SELFTEST_SCREENSHOTS="$PWD/docs/screenshots" \
   VR_SELFTEST="/path/to/ostep.pdf" VR_SELFTEST_PAGE=300 npx electron .
+VR_SELFTEST_PROFILE=lantern-screenshots-epub VR_SELFTEST_SCREENSHOTS="$PWD/docs/screenshots" \
+  VR_SELFTEST="$PWD/test-books/alice.epub" npx electron .
 ```
 
 The self-test opens the book in a throwaway profile, selects part of the page and clicks Explain. It waits for the explainer and saves screenshots to `selftest-out/`, including the widget on its own. It makes one real request through your subscription. Set `VR_DEBUG=1` to log the CLI's events.

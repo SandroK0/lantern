@@ -12,7 +12,8 @@ import path from "node:path";
  * VR_SELFTEST_FOLLOWUP=1 also asks a follow-up on the new card.
  * VR_SELFTEST_QUESTION="…" types a question into the selection menu first.
  * VR_SELFTEST_THEMES=1 screenshots every theme in light and dark.
- * VR_SELFTEST_SCREENSHOTS=<dir> stages two explanations and saves README screenshots there
+ * VR_SELFTEST_SCREENSHOTS=<dir> stages two explanations and saves README screenshots there (for an .epub:
+ * the two-page spread with a drawing, the Aa menu, highlights and notes, and search)
  * (use with VR_SELFTEST_PROFILE=<name> for an empty profile).
  * VR_SELFTEST_GENERATE_TOC=1 generates contents for a PDF without an outline (or loads saved ones).
  * VR_SELFTEST_NOTES_ONLY=1 checks only highlights, notes and bookmarks (works for PDFs and EPUBs).
@@ -54,6 +55,7 @@ export async function runSelfTest(win: BrowserWindow, open: (p: string) => void,
     await shot("0b-library-after");
     await js(`document.querySelector("#empty .continue button.primary").click()`);
     if (!(await waitFor(`document.getElementById("page-total").textContent !== "/ –" && !document.getElementById("pages").hidden`, 30_000))) throw new Error("book never reopened");
+    if (/\.epub$/i.test(pdf) && process.env.VR_SELFTEST_SCREENSHOTS) return quit((await epubScreenshots(js, waitFor, win, process.env.VR_SELFTEST_SCREENSHOTS)) ? 0 : 1);
     // VR_SELFTEST_NOTES_ONLY=1 checks only highlights, notes and bookmarks, in any book (it's how PDFs get them checked).
     if (process.env.VR_SELFTEST_NOTES_ONLY) return quit((await notesTest(js, waitFor, (ms) => new Promise((r) => setTimeout(r, ms)), shot)) ? 0 : 1);
     if (/\.epub$/i.test(pdf)) return quit((await epubSelfTest(js, waitFor, shot, win)) ? 0 : 1);
@@ -72,11 +74,16 @@ export async function runSelfTest(win: BrowserWindow, open: (p: string) => void,
       };
       const save = async (name: string) => {
         await new Promise((r) => setTimeout(r, 1200));
+        await widgetsDrawn(win);
         const image = await win.webContents.capturePage();
         fs.writeFileSync(path.join(dir, `${name}.png`), image.resize({ width: 1600, quality: "best" }).toPNG());
         console.log(`[selftest] screenshot ${name}.png`);
       };
-      const setTheme = (id: string) => js(`(() => { const s = document.getElementById("theme"); s.value = "${id}"; s.dispatchEvent(new Event("change")); })()`);
+      // A theme change reloads every drawing; let them repaint before the next shot.
+      const setTheme = async (id: string) => {
+        await js(`(() => { const s = document.getElementById("theme"); s.value = "${id}"; s.dispatchEvent(new Event("change")); })()`);
+        await new Promise((r) => setTimeout(r, 3000));
+      };
       // Selects lines `from`..`to` of the page's longer text spans and opens the selection menu.
       const select = (from: number, to: number) =>
         js<string>(`(() => {
@@ -1198,4 +1205,127 @@ async function notesTest(js: Js, waitFor: (code: string, ms: number) => Promise<
   await js(`(() => { let b; while ((b = document.querySelector("#notes-list .note-actions .danger, #notes-list .note-remove"))) b.click(); })()`);
   await js(`document.getElementById("tab-explanations").click()`);
   return Object.values(results).every(Boolean);
+}
+
+/**
+ * README screenshots of an EPUB (the Alice test book): the two-page spread
+ * with a real drawn explanation, the Aa menu, highlights with a note and a
+ * bookmark in the Notes tab, and search. Makes one real request.
+ */
+async function epubScreenshots(js: Js, waitFor: (code: string, ms: number) => Promise<boolean>, win: BrowserWindow, dir: string) {
+  const { nativeTheme } = await import("electron");
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  fs.mkdirSync(dir, { recursive: true });
+  // The toolbar rests while you read an EPUB; wake it so every shot shows it.
+  const save = async (name: string) => {
+    await pause(800);
+    await widgetsDrawn(win);
+    await js(`document.dispatchEvent(new MouseEvent("mousemove", { clientY: 10, bubbles: true }))`);
+    await pause(400);
+    const image = await win.webContents.capturePage();
+    fs.writeFileSync(path.join(dir, `${name}.png`), image.resize({ width: 1600, quality: "best" }).toPNG());
+    console.log(`[selftest] screenshot ${name}.png`);
+  };
+  // Selects part of the nth visible run of 50+ characters on the spread and opens the selection menu.
+  const select = (nth: number, skip: number, chars: number) => js<string | null>(`(() => {
+    const root = document.querySelector(".epub-section.current");
+    const box = document.getElementById("pages").getBoundingClientRect();
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (n.data.trim().length < 50) continue;
+      const r = document.createRange(); r.selectNodeContents(n); const rect = r.getBoundingClientRect();
+      if (rect.top >= box.top && rect.bottom <= box.bottom && rect.left >= box.left && rect.right <= box.right) texts.push(n);
+    }
+    const node = texts[${nth}];
+    if (!node) return null;
+    // Whole words: start at the next word after skip, end where the word at skip+chars ends.
+    let start = node.data.search(/\\S/) + ${skip};
+    while (start > 0 && start < node.data.length && /\\S/.test(node.data[start - 1])) start++;
+    let end = Math.min(node.data.length, start + ${chars});
+    while (end < node.data.length && /[\\w’']/.test(node.data[end])) end++;
+    const range = document.createRange(); range.setStart(node, start); range.setEnd(node, end);
+    getSelection().removeAllRanges(); getSelection().addRange(range);
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    return range.toString();
+  })()`);
+  const deselect = () => js(`getSelection().removeAllRanges(); document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }))`);
+  const key = (k: string, meta = false) => js(`document.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(k)}, metaKey: ${meta}, bubbles: true, cancelable: true }))`);
+
+  nativeTheme.themeSource = "light";
+  await js(`(() => { const s = document.getElementById("theme"); s.value = "ink"; s.dispatchEvent(new Event("change")); })()`);
+  await js(`document.getElementById("panel").hidden && document.getElementById("panel-btn").click()`);
+  // Turn pages to Chapter I rather than jumping, so no "Back to" button shows.
+  await waitFor(`/^Pages? \\d/.test(document.getElementById("epub-pages").textContent)`, 20_000);
+  for (let i = 0; i < 20 && (await js<string>(`document.getElementById("page-input").value`)) !== "3"; i++) {
+    await js(`document.getElementById("turn-next").click()`);
+    await pause(250);
+  }
+  await pause(500);
+
+  // A real drawn explanation of the opening passage.
+  const passage = await select(0, 0, 260);
+  if (!passage) return false;
+  await js(`document.getElementById("explain-visual").click()`);
+  await pause(1000);
+  const done = await waitFor(`!![...document.querySelectorAll(".card .status")].length && ![...document.querySelectorAll(".card .status")].some((s) => !s.hidden && !s.classList.contains("error"))`, 240_000);
+  await waitFor(`[...document.querySelectorAll(".card iframe")].every((f) => f.style.height && f.style.height !== "120px")`, 30_000);
+  await deselect();
+  await js(`document.getElementById("cards").scrollTop = 0`);
+  await save("epub-reader");
+
+  // The Aa menu.
+  await js(`document.getElementById("look-btn").click()`);
+  await save("epub-look");
+  await js(`document.getElementById("look-btn").click()`);
+
+  // Search.
+  await key("f", true);
+  await js(`(() => { const i = document.getElementById("search-input"); i.value = "rabbit"; i.dispatchEvent(new Event("input")); })()`);
+  await pause(500);
+  await js(`document.getElementById("search-input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
+  await pause(600);
+  await save("epub-search");
+  await js(`document.getElementById("search-input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+
+  // Highlights, a note and a bookmark, in the Notes tab.
+  await select(1, 0, 70);
+  await key("h");
+  await select(2, 10, 60);
+  await key("n");
+  await pause(300);
+  await js(`(() => { const box = document.activeElement; box.value = "Alice notices the strange things only afterwards."; box.dispatchEvent(new Event("input")); })()`);
+  await pause(700);
+  // Close the note as leaving its box would (a window in the background gets no blur of its own).
+  await js(`(() => { const box = document.querySelector(".note-editor"); box?.dispatchEvent(new FocusEvent("blur")); })()`);
+  await key("d", true);
+  await js(`document.getElementById("tab-explanations").click(); document.getElementById("tab-notes").click()`);
+  await save("epub-notes");
+
+  nativeTheme.themeSource = "system";
+  return done;
+}
+
+/**
+ * Waits until every drawing in an explanation card has actually drawn. A
+ * drawing loads in its own frame and reloads when the theme changes, so a
+ * screenshot taken on a fixed delay can catch it blank.
+ */
+async function widgetsDrawn(win: BrowserWindow, timeoutMs = 15_000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    // Count the frames on the page too: cards rebuilt for a new page have frames that haven't loaded yet.
+    const expected = await win.webContents.executeJavaScript(`document.querySelectorAll(".card iframe").length`);
+    const frames = win.webContents.mainFrame.framesInSubtree.filter((f) => f.url.startsWith("widget:"));
+    const drawn = await Promise.all(
+      frames.map((f) =>
+        f.executeJavaScript(`document.readyState === "complete" && [...document.querySelectorAll("svg, canvas, img")].some((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 20; })`).catch(() => false),
+      ),
+    );
+    if (frames.length >= expected && drawn.every(Boolean)) {
+      await new Promise((r) => setTimeout(r, 400));
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
 }
