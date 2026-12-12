@@ -226,7 +226,7 @@ async function openBook(path: string) {
 
   titleEl.textContent = book.title;
   subtitleEl.hidden = true;
-  document.title = `${book.title} — Agentic Reading`;
+  document.title = `${book.title} — Lantern`;
   panelWindow.setTitle(`Explanations — ${book.title}`);
   void api.saveBookInfo(path, { title: book.title, kind: book.kind, pageCount });
   pageTotal.textContent = `/ ${pageCount}`;
@@ -461,9 +461,9 @@ async function closeBook() {
   layoutEl.classList.remove("toc-dropdown");
   homeBtn.hidden = true;
   tbDivider.hidden = true;
-  titleEl.textContent = "Agentic Reading";
+  titleEl.textContent = "Lantern";
   subtitleEl.hidden = true;
-  document.title = "Agentic Reading";
+  document.title = "Lantern";
   explanations.show("", []);
   emptyEl.hidden = false;
   document.body.classList.add("in-library");

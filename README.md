@@ -1,4 +1,4 @@
-# Agentic Reading
+# Lantern
 
 A desktop reader for PDFs and EPUBs that explains any passage. Select text, then choose **Explain** for a short written explanation or **Explain visually** for a drawing (a labelled diagram, flow or small chart) that appears next to the page.
 
@@ -30,10 +30,10 @@ After the first build, `npx electron .` opens it without rebuilding.
 ### Install as a Mac app
 
 ```bash
-npm run dist       # builds release/Agentic Reading-<version>-arm64.dmg
+npm run dist       # builds release/Lantern-<version>-arm64.dmg
 ```
 
-Open the DMG and drag the app to Applications. It shares its library with `npm start`, and still needs the `claude` CLI signed in. The build is signed ad hoc, not notarised: it opens normally on the Mac that built it, but a copy downloaded on another Mac needs `xattr -cr "/Applications/Agentic Reading.app"` before it will open. The icon comes from `build/icon.svg` (`npx electron scripts/make-icon.mjs` re-renders it).
+Open the DMG and drag the app to Applications. It shares its library with `npm start`, and still needs the `claude` CLI signed in. The build is signed ad hoc, not notarised: it opens normally on the Mac that built it, but a copy downloaded on another Mac needs `xattr -cr "/Applications/Lantern.app"` before it will open. The icon comes from `build/icon.svg` (`npx electron scripts/make-icon.mjs` re-renders it).
 
 ## Use
 
@@ -100,7 +100,7 @@ To refresh the screenshots above (two real requests, in an empty profile):
 
 ```bash
 npm run build
-VR_SELFTEST_PROFILE=agentic-reading-screenshots VR_SELFTEST_SCREENSHOTS="$PWD/docs/screenshots" \
+VR_SELFTEST_PROFILE=lantern-screenshots VR_SELFTEST_SCREENSHOTS="$PWD/docs/screenshots" \
   VR_SELFTEST="/path/to/ostep.pdf" VR_SELFTEST_PAGE=300 npx electron .
 ```
 

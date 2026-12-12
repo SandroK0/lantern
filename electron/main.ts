@@ -13,17 +13,16 @@ import { WIDGET_CSP, widgetPage } from "./widget";
 // Keep self-test runs from touching the real library and history.
 // VR_SELFTEST_PROFILE picks another throwaway profile, e.g. an empty one for README screenshots.
 if (process.env.VR_SELFTEST) {
-  app.setPath("userData", path.join(app.getPath("temp"), process.env.VR_SELFTEST_PROFILE ?? "agentic-reading-selftest"));
+  app.setPath("userData", path.join(app.getPath("temp"), process.env.VR_SELFTEST_PROFILE ?? "lantern-selftest"));
 }
 
-// The app used to be called Visual Reader. Copy its data (library, explanations,
-// sidebar settings) over the first time, and leave the old folder as a backup.
-const legacyData = path.join(app.getPath("appData"), "Visual Reader");
-if (
-  !process.env.VR_SELFTEST &&
-  !fs.existsSync(path.join(app.getPath("userData"), "state.json")) &&
-  fs.existsSync(path.join(legacyData, "state.json"))
-) {
+// The app used to be called Agentic Reading, and before that Visual Reader. The first
+// time, copy the newest of their data (library, explanations, notes, settings) over,
+// and leave the old folder as a backup.
+const legacyData = ["Agentic Reading", "Visual Reader"]
+  .map((name) => path.join(app.getPath("appData"), name))
+  .find((dir) => fs.existsSync(path.join(dir, "state.json")));
+if (!process.env.VR_SELFTEST && !fs.existsSync(path.join(app.getPath("userData"), "state.json")) && legacyData) {
   fs.cpSync(legacyData, app.getPath("userData"), { recursive: true });
 }
 
@@ -101,7 +100,7 @@ function createWindow() {
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    title: "Agentic Reading",
+    title: "Lantern",
     backgroundColor: "#f6f5f1",
     // On macOS the toolbar doubles as the title bar, with the window buttons inset into it.
     ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 16, y: 17 } } : {}),

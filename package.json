@@ -1,6 +1,6 @@
 {
-  "name": "agentic-reading",
-  "productName": "Agentic Reading",
+  "name": "lantern",
+  "productName": "Lantern",
   "version": "0.1.0",
   "private": true,
   "description": "A PDF reader that explains any passage visually, using your Claude subscription through the Claude Code CLI",
@@ -22,8 +22,8 @@
     "vite": "^6.0.0"
   },
   "build": {
-    "appId": "com.sandrok0.agentic-reading",
-    "productName": "Agentic Reading",
+    "appId": "com.sandrok0.lantern",
+    "productName": "Lantern",
     "files": [
       "dist/**/*",
       "package.json"
