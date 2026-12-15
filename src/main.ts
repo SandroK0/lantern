@@ -325,12 +325,15 @@ function cover(b: LibraryBook): HTMLElement {
 /** "Page 300 of 675", "§ 4 of 30", or nothing when the book hasn't been measured yet. */
 function whereIn(b: LibraryBook): string {
   if (!b.info) return "";
-  return bookKind(b) === "epub" ? `§ ${b.page} of ${b.info.pageCount}` : `Page ${b.page} of ${b.info.pageCount}`;
+  // An EPUB's saved position is its section plus how far into it you are (9.6 is 60% through § 9).
+  return bookKind(b) === "epub" ? `§ ${Math.floor(b.page)} of ${b.info.pageCount}` : `Page ${b.page} of ${b.info.pageCount}`;
 }
 
 function percentRead(b: LibraryBook): number | null {
   if (!b.info || b.info.pageCount < 1) return null;
-  return Math.round((Math.min(b.page, b.info.pageCount) / b.info.pageCount) * 100);
+  // An EPUB position counts sections read so far (9.6 → 8.6 sections), a PDF page counts the page you're on.
+  const read = bookKind(b) === "epub" ? b.page - 1 : b.page;
+  return Math.round((Math.min(Math.max(read, 0), b.info.pageCount) / b.info.pageCount) * 100);
 }
 
 function plural(n: number, word: string) {
