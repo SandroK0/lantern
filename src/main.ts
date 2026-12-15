@@ -873,7 +873,6 @@ function setPanelTab(tab: PanelTab) {
   cardsEl.hidden = notes;
   $("scope-tabs").hidden = notes;
   $("panel-collapse-all").hidden = notes;
-  $("panel-title").textContent = notes ? "Notes" : "Explanations";
 }
 panelTabs.explanations.onclick = () => setPanelTab("explanations");
 panelTabs.notes.onclick = () => setPanelTab("notes");

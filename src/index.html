@@ -250,7 +250,17 @@
     <aside class="panel" id="panel">
       <div class="panel-top">
         <div class="panel-head">
-          <span class="panel-title" id="panel-title">Explanations</span>
+          <div class="panel-switch" role="tablist" aria-label="Explanations or notes">
+            <button role="tab" id="tab-explanations" aria-selected="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9z" /></svg>
+              Explanations
+            </button>
+            <button role="tab" id="tab-notes" aria-selected="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11l-5 5H5z" /><path d="M14 20v-5h5" /></svg>
+              Notes <span class="seg-count" id="count-notes"></span>
+            </button>
+          </div>
+          <span class="panel-head-gap"></span>
           <button class="icon-btn" id="panel-collapse-all" title="Minimise or expand all" aria-label="Minimise or expand all explanations">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l5 4 5-4M7 19l5-4 5 4" /></svg>
           </button>
@@ -261,13 +271,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
           </button>
         </div>
-        <div class="segmented panel-tabs" role="tablist" aria-label="Explanations or notes">
-          <button role="tab" id="tab-explanations" aria-selected="true">Explanations</button>
-          <button role="tab" id="tab-notes" aria-selected="false">Notes <span class="seg-count" id="count-notes"></span></button>
-        </div>
-        <div class="segmented" id="scope-tabs" role="tablist" aria-label="Which explanations">
+        <div class="scope-chips" id="scope-tabs" role="tablist" aria-label="Which explanations">
           <button role="tab" id="scope-page" aria-selected="true">This page <span class="seg-count" id="count-page"></span></button>
-          <button role="tab" id="scope-all" aria-selected="false">All <span class="seg-count" id="count"></span></button>
+          <button role="tab" id="scope-all" aria-selected="false">Whole book <span class="seg-count" id="count"></span></button>
         </div>
       </div>
       <div class="cards" id="cards">
